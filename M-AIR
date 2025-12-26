@@ -1,0 +1,166 @@
+const readline = require('readline');
+const fs = require('fs').promises;
+
+// Объект с данными рейсов
+const flights = {
+    "su6314": {
+        route: "Москва - Санкт-Петербург",
+        type: "внутренний",
+        duration: "1:30",
+        aircraft: "Boeing 737",
+        departureTime: "08:00",
+        arrivalTime: "09:30"
+    },
+    "su6312": {
+        route: "Калининград - Москва",
+        type: "внутренний",
+        duration: "2:00",
+        aircraft: "Airbus A320",
+        departureTime: "10:00",
+        arrivalTime: "12:00"
+    },
+    "su6311": {
+        route: "Рига - Москва",
+        duration: "1:45",
+        aircraft: "Boeing 737",
+        departureTime: "14:00",
+        arrivalTime: "15:45"
+    },
+    "su6310": {
+        route: "Москва - Рига",
+        type: "международный",
+        duration: "1:45",
+        aircraft: "Boeing 737",
+        departureTime: "16:00",
+        arrivalTime: "17:45"
+    },
+    "su0101": {
+        route: "Москва - Нью-Йорк",
+        type: "международный",
+        duration: "10:30",
+        aircraft: "Boeing 777",
+        departureTime: "19:00",
+        arrivalTime: "05:30"
+    },
+    "su0102": {
+        route: "Нью-Йорк - Москва",
+        type: "международный",
+        duration: "10:30",
+        aircraft: "Boeing 777",
+        departureTime: "23:00",
+        arrivalTime: "13:30"
+    },
+    "fw6312": {
+        route: "Москва - Благовещенск",
+        type: "внутренний",
+        duration: "7:00",
+        aircraft: "Boeing 737",
+        departureTime: "07:00",
+        arrivalTime: "14:00"
+    },
+    "fw6313": {
+        route: "Благовещенск - Москва",
+        type: "внутренний",
+        duration: "7:00",
+        aircraft: "Boeing 737",
+        departureTime: "15:00",
+        arrivalTime: "22:00"
+    }
+};
+
+const rl = readline.createInterface({
+    input: process.stdin,
+    output: process.stdout
+});
+
+// Функции для логирования
+async function logEventMain(event) {
+    try {
+        const timestamp = new Date().toISOString();
+        await fs.appendFile('flight_log.txt', `${timestamp} - ${event}\n`);
+    } catch (err) {
+        console.error('Ошибка записи в основном лог файле:', err);
+    }
+}
+
+async function logHack(event) {
+    try {
+        const timestamp = new Date().toISOString();
+        await fs.appendFile('hack_log.txt', `${timestamp} - ${event}\n`);
+    } catch (err) {
+      //  console.error('Ошибка записи в лог взлома:', err);
+    }
+}
+
+// Проверка корректности ввода
+function checkInput(input) {
+    const regex = /^[a-zA-Z]{2}\d{1,4}$/;
+    return regex.test(input);
+}
+
+// Форматирование информации о рейсе
+function formatFlightInfo(flightCode) {
+    const flight = flights[flightCode];
+    return `
+Рейс: ${flightCode}
+Маршрут: ${flight.route}
+Тип рейса: ${flight.type}
+Длительность: ${flight.duration}
+Самолет: ${flight.aircraft}
+Время отправления: ${flight.departureTime}
+Время прибытия: ${flight.arrivalTime}
+`;
+}
+
+// Основной цикл
+async function askForFlight() {
+    const exitCommands = ['стоп', 'exit', 'quit', 'выход'];
+    while (true) {
+        const userInput = await new Promise((resolve) => {
+            rl.question('\nВведите код рейса (или команду для выхода): ', (input) => {
+                resolve(input.trim());
+            });
+        });
+
+        const lowerInput = userInput.toLowerCase();
+
+        if (exitCommands.includes(lowerInput)) {
+            console.log('\nПрограмма завершена.');
+            await logEventMain('Программа завершена пользователем.');
+            rl.close();
+            break;
+        }
+
+        if (userInput === 'AEROFLOT') {
+            console.log('\nПОЗДРАВЛЯЕМ! ВЫ НАШЛИ ПАСХАЛКУ!');
+            await logEventMain('пользователь нашел пасхалку №1.');
+            continue;
+        }
+
+        if (userInput === 'contine()') {
+            console.log('\n!');
+            await logEventMain('Программа завершена пользователем.');
+            continue;
+        }
+
+        // Проверка правильности формата
+        if (!checkInput(userInput)) {
+            // Логируем взлом
+            await logHack(`Взлом - неправильный формат ввода: ${userInput}`);
+            continue; // Продолжаем цикл без вывода ошибки
+        }
+
+        // Проверка существования рейса
+        if (userInput in flights) {
+            console.log('\n' + formatFlightInfo(userInput));
+            await logEventMain(`Успешный запрос рейса ${userInput}`);
+        } else {
+            // Логируем взлом
+            await logHack(`Взлом - попытка доступа к несуществующему рейсу: ${userInput}`);
+            console.log('\nВашего рейса нет в системе.');
+        }
+    }
+}
+
+console.log('Добро пожаловать в систему поиска рейсов!');
+askForFlight();
